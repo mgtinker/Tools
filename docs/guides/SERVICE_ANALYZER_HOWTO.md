@@ -15,9 +15,10 @@ The analyzer:
 2. Clones all repositories you have access to
 3. Analyzes configuration files (docker-compose, Dockerfile, Kubernetes)
 4. Scans code for service references and connections
-5. Generates markdown documentation and JSON summaries
+5. **Automatically generates Mermaid diagrams** (context, structure, and flow)
+6. Generates markdown documentation and JSON summaries
 
-**Result:** A complete map of your service architecture with connection details.
+**Result:** A complete map of your service architecture with connection details AND visual diagrams.
 
 ## Before You Start
 
@@ -194,7 +195,53 @@ ls /tmp/gitlab_analysis/
 
 ---
 
-### Scenario 5: Analyze Specific Group and Keep Repos
+### Scenario 6: Generate Architecture Diagrams
+
+The analyzer automatically generates three types of diagrams:
+
+**Configuration:**
+```yaml
+diagrams:
+  enabled: true
+  include_context: true      # Service overview
+  include_class: true        # Service structure
+  include_flow: true         # Execution flows
+  flow_max_depth: 3          # How many levels to show
+  group_by_repo: true        # Group by repository
+```
+
+Run:
+```bash
+python3 gitlab_service_analyzer.py --config config.yaml
+```
+
+**Result:** 
+- **Context Diagram** - High-level service interactions
+- **Service Structure Diagram** - Components and properties
+- **Execution Flow Diagram** - Request paths from entry to exit
+
+All diagrams render in the markdown documentation and in GitHub!
+
+**Example Flow Diagram:**
+Shows: API Gateway → Auth Service → User Database
+
+**Common Customizations:**
+```yaml
+# Deep analysis (shows many hops)
+flow_max_depth: 5
+
+# Quick overview (minimal levels)
+flow_max_depth: 2
+
+# Disable diagrams for faster analysis
+enabled: false
+```
+
+See [Diagram Generation Guide](./DIAGRAM_GENERATION.md) for detailed documentation.
+
+---
+
+### Scenario 7: Analyze Specific Group and Keep Repos
 
 ```bash
 python3 gitlab_service_analyzer.py \

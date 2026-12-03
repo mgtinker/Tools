@@ -13,10 +13,11 @@ Configuration is handled via YAML files for the GitLab Service Analyzer.
 
 1. [GitLab Connection](#gitlab-connection)
 2. [Output Files](#output-files)
-3. [Analysis Options](#analysis-options)
-4. [Temporary Files](#temporary-files)
-5. [Advanced Options](#advanced-options)
-6. [Logging](#logging)
+3. [Diagram Generation](#diagram-generation)
+4. [Analysis Options](#analysis-options)
+5. [Temporary Files](#temporary-files)
+6. [Advanced Options](#advanced-options)
+7. [Logging](#logging)
 
 ---
 
@@ -179,6 +180,120 @@ output:
 output:
   markdown_file: 'architecture.md'
   # json_file: omitted
+```
+
+---
+
+## Diagram Generation
+
+Control automatic diagram generation in documentation.
+
+```yaml
+diagrams:
+  enabled: true
+  include_context: true
+  include_class: true
+  include_flow: true
+  flow_max_depth: 3
+  group_by_repo: true
+```
+
+### Options Reference
+
+#### `enabled` (optional)
+- **Type:** Boolean
+- **Default:** `true`
+- **Description:** Enable/disable all automatic diagram generation
+- **Examples:**
+  - `true` - Generate all diagrams
+  - `false` - Skip diagram generation (faster analysis)
+
+#### `include_context` (optional)
+- **Type:** Boolean
+- **Default:** `true`
+- **Description:** Include high-level context diagram showing service interactions
+- **Use Case:** Overview of which services communicate with each other
+
+#### `include_class` (optional)
+- **Type:** Boolean
+- **Default:** `true`
+- **Description:** Include service structure diagram showing properties and components
+- **Use Case:** Document service configuration, language, ports, volumes
+
+#### `include_flow` (optional)
+- **Type:** Boolean
+- **Default:** `true`
+- **Description:** Include execution flow diagram showing request paths
+- **Use Case:** Understand how requests flow from entry points through services
+
+#### `flow_max_depth` (optional)
+- **Type:** Integer
+- **Default:** `3`
+- **Range:** 1-10
+- **Description:** Maximum depth to traverse when generating flow diagrams
+- **Notes:**
+  - Higher values show more detailed flows (slower)
+  - Lower values show simplified overview (faster)
+  - Prevents infinite loops in circular dependencies
+- **Examples:**
+  - `2` - Quick overview, main paths only
+  - `3` - Balanced detail and performance
+  - `5` - Deep analysis of complex flows
+
+#### `group_by_repo` (optional)
+- **Type:** Boolean
+- **Default:** `true`
+- **Description:** Group services by repository in context diagram
+- **Notes:** Helps organize large architectures
+
+### Diagram Types
+
+The analyzer generates three types of diagrams:
+
+**Context Diagram**
+- High-level overview of all services
+- Shows connections between services
+- Grouped by repository (if enabled)
+- Best for: Architecture overview
+
+**Service Structure Diagram**
+- Detailed service properties (image, ports, language, etc.)
+- Service relationships and dependencies
+- Shows configuration details
+- Best for: Documentation and onboarding
+
+**Execution Flow Diagram**
+- Shows request paths through services
+- Identifies entry and exit points
+- Traces connections from start to end
+- Best for: Understanding request flow
+
+### Examples
+
+**Production Architecture (detailed):**
+```yaml
+diagrams:
+  enabled: true
+  flow_max_depth: 4      # Deep analysis
+  include_context: true   # Service overview
+  include_class: true     # Details
+  include_flow: true      # Request paths
+```
+
+**Development (quick overview):**
+```yaml
+diagrams:
+  enabled: true
+  flow_max_depth: 2      # Quick paths only
+  include_context: true   # Just overview
+  include_class: false    # Skip details
+  include_flow: false     # Skip flows
+```
+
+**Performance optimization:**
+```yaml
+diagrams:
+  enabled: false         # Skip diagram generation
 ```
 
 ---

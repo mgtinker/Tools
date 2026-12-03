@@ -40,6 +40,10 @@ from connectivity_analyzer import (
     Service, ServiceConnection, DockerComposeAnalyzer,
     DockerfileAnalyzer, KubernetesAnalyzer, CodeAnalyzer
 )
+from diagram_generator import (
+    ContextDiagramGenerator, ClassDiagramGenerator,
+    FlowDiagramGenerator, ExecutionFlowDiagramGenerator
+)
 
 
 class GitLabAnalyzer:
@@ -305,10 +309,16 @@ class ArchitectureDocGenerator:
 
         # Table of contents
         doc.append("## Table of Contents\n")
-        doc.append("1. [Service Overview](#service-overview)")
-        doc.append("2. [Service Connections](#service-connections)")
-        doc.append("3. [Repositories](#repositories)")
-        doc.append("4. [Connection Matrix](#connection-matrix)")
+        doc.append("1. [Architecture Diagrams](#architecture-diagrams)")
+        doc.append("2. [Service Overview](#service-overview)")
+        doc.append("3. [Service Connections](#service-connections)")
+        doc.append("4. [Repositories](#repositories)")
+        doc.append("5. [Connection Matrix](#connection-matrix)")
+        doc.append("")
+
+        # Architecture Diagrams
+        doc.append("## Architecture Diagrams\n")
+        doc.extend(self._generate_diagrams())
         doc.append("")
 
         # Service Overview
@@ -406,6 +416,66 @@ class ArchitectureDocGenerator:
             matrix[key] = matrix.get(key, 0) + 1
         return matrix
 
+    def _generate_diagrams(self) -> List[str]:
+        """Generate architecture diagrams."""
+        doc = []
+
+        if not self.services:
+            doc.append("No services found for diagram generation.\n")
+            return doc
+
+        # Context Diagram
+        doc.append("### Context Diagram\n")
+        doc.append("High-level overview of service interactions:\n")
+        doc.append("```mermaid")
+        context_gen = ContextDiagramGenerator(self.services, self.connections)
+        doc.append(context_gen.generate())
+        doc.append("```\n")
+
+        # Class Diagram
+        doc.append("### Service Structure Diagram\n")
+        doc.append("Service components and their properties:\n")
+        doc.append("```mermaid")
+        class_gen = ClassDiagramGenerator(self.services, self.connections)
+        doc.append(class_gen.generate())
+        doc.append("```\n")
+
+        # Execution Flow Diagram
+        doc.append("### Execution Flow Diagram\n")
+        doc.append("Service call chains from entry to exit points:\n")
+        
+        flow_gen = ExecutionFlowDiagramGenerator(self.services, self.connections)
+        
+        # Generate flow for first entry point (or main if exists)
+        entry_points = flow_gen._find_entry_points()
+        if entry_points:
+            # Prefer services without 'test' or 'example' in name
+            primary_entry = None
+            for ep in entry_points:
+                if 'test' not in ep.lower() and 'example' not in ep.lower():
+                    primary_entry = ep
+                    break
+            if not primary_entry:
+                primary_entry = entry_points[0]
+
+            doc.append("```mermaid")
+            doc.append(flow_gen.generate_flow(primary_entry))
+            doc.append("```\n")
+
+            # Add additional flow diagrams if multiple entry points
+            if len(entry_points) > 1:
+                doc.append("#### Alternative Flow Paths\n")
+                for ep in sorted(entry_points):
+                    if ep != primary_entry:
+                        doc.append(f"**Flow from {ep}:**\n")
+                        doc.append("```mermaid")
+                        doc.append(flow_gen.generate_flow(ep, max_depth=3))
+                        doc.append("```\n")
+        else:
+            doc.append("No clear entry points detected. All services have incoming connections.\n")
+
+        return doc
+
 
 def load_config(config_file: Path) -> Dict:
     """Load configuration from YAML file."""
@@ -429,15 +499,19 @@ gitlab:
   url: 'https://gitlab.example.com'
   token: 'YOUR_GITLAB_TOKEN'
   group_id: null
-  
-  # Branch priority: Try these branches in order, fall back to default if none exist
-  # Leave empty or null to always use default branch
   branch_priority: []
-    # Example: ['production', 'staging', 'main', 'develop']
 
 output:
   markdown_file: 'architecture.md'
   json_file: 'services.json'
+
+diagrams:
+  enabled: true
+  include_context: true
+  include_class: true
+  include_flow: true
+  flow_max_depth: 3
+  group_by_repo: true
 
 analysis:
   analyze_code: true
@@ -454,11 +528,19 @@ cleanup_after: true
                 'url': 'https://gitlab.example.com',
                 'token': 'YOUR_GITLAB_TOKEN',
                 'group_id': None,
-                'branch_priority': [],  # Example: ['production', 'staging', 'main', 'develop']
+                'branch_priority': [],
             },
             'output': {
                 'markdown_file': 'architecture.md',
                 'json_file': 'services.json',
+            },
+            'diagrams': {
+                'enabled': True,
+                'include_context': True,
+                'include_class': True,
+                'include_flow': True,
+                'flow_max_depth': 3,
+                'group_by_repo': True,
             },
             'analysis': {
                 'analyze_code': True,

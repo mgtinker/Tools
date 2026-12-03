@@ -39,6 +39,26 @@ output:
   # Optional: JSON file with services summary
   json_file: services.json
 
+# Diagram Generation Options
+diagrams:
+  # Enable automatic diagram generation in documentation
+  enabled: true
+  
+  # Include context diagram (high-level service overview)
+  include_context: true
+  
+  # Include class diagram (service structure and properties)
+  include_class: true
+  
+  # Include execution flow diagram (service call chains)
+  include_flow: true
+  
+  # Maximum depth for flow diagram traversal
+  flow_max_depth: 3
+  
+  # Group services by repository in diagrams
+  group_by_repo: true
+
 # Analysis Options
 analysis:
   # Analyze code files for service references
