@@ -19,6 +19,17 @@ gitlab:
   # Leave null to analyze all projects accessible to the token
   # Find group ID at: https://gitlab.example.com/groups/your-group/-/settings/general
   group_id: null
+  
+  # Branch priority for analysis
+  # Specify branches to try in order. The analyzer will attempt to clone using
+  # the first branch that exists, then fall back to the next one, and so on.
+  # If none of the specified branches exist, it uses the default branch.
+  # Leave empty list [] or null to always use the default branch.
+  branch_priority: []
+  # Examples:
+  #   branch_priority: ['production', 'staging', 'main', 'develop']
+  #   branch_priority: ['main', 'master']
+  #   branch_priority: []  # Uses default branch
 
 # Output Configuration
 output:

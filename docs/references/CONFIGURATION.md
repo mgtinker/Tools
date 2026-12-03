@@ -76,6 +76,21 @@ gitlab:
   - Useful to limit analysis to specific team
   - Significantly speeds up analysis on large instances
 
+#### `branch_priority` (optional)
+- **Type:** List of strings or null
+- **Default:** `[]` (empty list; uses default branch)
+- **Format:** List of branch names in priority order
+- **Examples:**
+  - `[]` - Always use the repository's default branch
+  - `['production', 'staging', 'main', 'develop']` - Try production first, then staging, etc.
+  - `['main', 'master']` - Prefer main, fall back to master
+  - `null` - Same as empty list
+- **Notes:**
+  - Branches are tried in order specified
+  - If none of the specified branches exist, the analyzer falls back to the default branch
+  - Useful for analyzing specific deployment targets or stable branches
+  - Each project is cloned with shallow clone (--depth 1) for speed
+
 ### Examples
 
 **Analyze all projects:**
@@ -86,20 +101,22 @@ gitlab:
   group_id: null
 ```
 
-**Analyze specific group:**
+**Analyze specific group with branch priority:**
 ```yaml
 gitlab:
   url: 'https://gitlab.com'
   token: 'glpat-your-token'
   group_id: 123
+  branch_priority: ['production', 'main', 'develop']
 ```
 
-**Self-hosted GitLab:**
+**Self-hosted GitLab with branch fallback:**
 ```yaml
 gitlab:
   url: 'https://gitlab.internal.company.com'
   token: 'glpat-company-token'
   group_id: 1
+  branch_priority: ['stable', 'release', 'main']
 ```
 
 ---

@@ -45,10 +45,18 @@ from connectivity_analyzer import (
 class GitLabAnalyzer:
     """Analyzes GitLab projects and services."""
 
-    def __init__(self, gitlab_url: str, token: str, group_id: str = None):
-        """Initialize GitLab connection."""
+    def __init__(self, gitlab_url: str, token: str, group_id: str = None, branch_priority: List[str] = None):
+        """Initialize GitLab connection.
+        
+        Args:
+            gitlab_url: GitLab server URL
+            token: GitLab personal access token
+            group_id: Optional group ID to limit analysis
+            branch_priority: List of branch names to try in order (e.g., ['production', 'main', 'develop'])
+        """
         self.gl = gitlab.Gitlab(gitlab_url, private_token=token, api_version=4)
         self.group_id = group_id
+        self.branch_priority = branch_priority or []
         self.repos_cache = {}
 
     def get_projects(self) -> List:
@@ -65,21 +73,68 @@ class GitLabAnalyzer:
             return []
 
     def clone_repo(self, project, temp_dir: Path) -> Path:
-        """Clone repository to temp directory."""
+        """Clone repository to temp directory with branch priority.
+        
+        Attempts to clone using branch priority list. If branches are specified,
+        tries each in order until one succeeds. Falls back to default branch if none exist.
+        
+        Args:
+            project: GitLab project object
+            temp_dir: Temporary directory for cloning
+            
+        Returns:
+            Path to cloned repository, or None if clone failed
+        """
         try:
             repo_path = temp_dir / project.name
             if repo_path.exists():
                 return repo_path
 
             print(f"  Cloning {project.name}...", end=' ', flush=True)
-            subprocess.run(
-                ['git', 'clone', '--depth', '1', project.http_url_to_repo, str(repo_path)],
-                capture_output=True,
-                timeout=60,
-                check=True
-            )
-            print("✓")
-            return repo_path
+            
+            # Try branch priority list first
+            branches_to_try = self.branch_priority + [None]  # None = default branch
+            cloned = False
+            last_error = None
+            
+            for branch in branches_to_try:
+                try:
+                    if branch:
+                        result = subprocess.run(
+                            ['git', 'clone', '--depth', '1', '--branch', branch, 
+                             project.http_url_to_repo, str(repo_path)],
+                            capture_output=True,
+                            timeout=60,
+                            check=False
+                        )
+                        if result.returncode == 0:
+                            print(f"✓ (branch: {branch})")
+                            cloned = True
+                            break
+                        last_error = result.stderr.decode() if result.stderr else ''
+                    else:
+                        # Try default branch
+                        result = subprocess.run(
+                            ['git', 'clone', '--depth', '1', project.http_url_to_repo, str(repo_path)],
+                            capture_output=True,
+                            timeout=60,
+                            check=False
+                        )
+                        if result.returncode == 0:
+                            print("✓ (default branch)")
+                            cloned = True
+                            break
+                        last_error = result.stderr.decode() if result.stderr else ''
+                except Exception as e:
+                    last_error = str(e)
+                    continue
+            
+            if cloned:
+                return repo_path
+            else:
+                print(f"✗ Error: Failed to clone. {last_error[:60]}")
+                return None
+                
         except Exception as e:
             print(f"✗ Error: {e}")
             return None
@@ -374,6 +429,11 @@ gitlab:
   url: 'https://gitlab.example.com'
   token: 'YOUR_GITLAB_TOKEN'
   group_id: null
+  
+  # Branch priority: Try these branches in order, fall back to default if none exist
+  # Leave empty or null to always use default branch
+  branch_priority: []
+    # Example: ['production', 'staging', 'main', 'develop']
 
 output:
   markdown_file: 'architecture.md'
@@ -394,6 +454,7 @@ cleanup_after: true
                 'url': 'https://gitlab.example.com',
                 'token': 'YOUR_GITLAB_TOKEN',
                 'group_id': None,
+                'branch_priority': [],  # Example: ['production', 'staging', 'main', 'develop']
             },
             'output': {
                 'markdown_file': 'architecture.md',
@@ -490,7 +551,8 @@ Examples:
     gl_analyzer = GitLabAnalyzer(
         config['gitlab']['url'],
         config['gitlab']['token'],
-        config['gitlab'].get('group_id')
+        config['gitlab'].get('group_id'),
+        branch_priority=config['gitlab'].get('branch_priority', [])
     )
 
     # Get projects

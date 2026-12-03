@@ -132,7 +132,39 @@ python3 gitlab_service_analyzer.py --config config.yaml
 
 ---
 
-### Scenario 3: Analyze with Custom Output Location
+### Scenario 3: Analyze Specific Branches Only (Branch Priority)
+
+Configuration:
+```yaml
+gitlab:
+  url: 'https://gitlab.example.com'
+  token: 'glpat-xxxxxxxxxxxx'
+  group_id: null
+  branch_priority: ['production', 'staging', 'main', 'develop']
+```
+
+Run:
+```bash
+python3 gitlab_service_analyzer.py --config config.yaml
+```
+
+**Result:** 
+- For each repository, tries to clone the `production` branch first
+- If `production` doesn't exist, tries `staging`
+- If `staging` doesn't exist, tries `main`
+- If `main` doesn't exist, tries `develop`
+- If none exist, uses the repository's default branch
+- Useful for analyzing production configurations, staging architectures, or stable branches
+
+**Common branch priority examples:**
+- `['production', 'main', 'develop']` - Prefer production environment
+- `['staging', 'develop']` - Analyze staging configurations
+- `['main', 'master']` - Normalize between main/master naming conventions
+- `['release-*']` - For release-branch analysis (note: wildcards not currently supported, use explicit names)
+
+---
+
+### Scenario 4: Analyze with Custom Output Location
 
 ```bash
 python3 gitlab_service_analyzer.py \
@@ -144,7 +176,7 @@ python3 gitlab_service_analyzer.py \
 
 ---
 
-### Scenario 4: Keep Cloned Repositories for Inspection
+### Scenario 5: Keep Cloned Repositories for Inspection
 
 ```bash
 python3 gitlab_service_analyzer.py \
